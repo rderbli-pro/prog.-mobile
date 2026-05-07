@@ -1,0 +1,152 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, Button, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+
+export default function App() {
+  const [nomeTarefa, setNomeTarefa] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [lista, setLista] = useState([]);
+  // NOVO: Estado para controlar qual ID está sendo editado
+  const [idEdicao, setIdEdicao] = useState(null);
+
+  const salvarTarefa = () => {
+    if (nomeTarefa.trim().length === 0) return;
+
+    if (idEdicao) {
+      // MODO EDIÇÃO: Atualiza o item existente na lista
+      setLista(lista.map(t => 
+        t.id === idEdicao ? { ...t, nome: nomeTarefa, descricao: descricao } : t
+      ));
+      setIdEdicao(null); // Sai do modo de edição
+    } else {
+      // MODO ADIÇÃO: Cria um novo item
+      const novaTarefa = { 
+        id: Math.random().toString(), 
+        nome: nomeTarefa, 
+        descricao: descricao, 
+        feita: false 
+      };
+      setLista([...lista, novaTarefa]);
+    }
+
+    // Limpa os campos
+    setNomeTarefa('');
+    setDescricao('');
+  };
+
+  const remover = (id) => {
+    setLista(lista.filter(t => t.id !== id));
+    if (idEdicao === id) cancelarEdicao(); // Limpa se apagar o que está editando
+  };
+
+  const alternarConcluido = (id) => {
+    setLista(lista.map(t => t.id === id ? { ...t, feita: !t.feita } : t));
+  };
+
+  // Prepara os inputs para a edição sem remover o item da lista ainda
+  const prepararEdicao = (item) => {
+    setNomeTarefa(item.nome);
+    setDescricao(item.descricao);
+    setIdEdicao(item.id);
+  };
+
+  const cancelarEdicao = () => {
+    setNomeTarefa('');
+    setDescricao('');
+    setIdEdicao(null);
+  };
+
+  return (
+    <View style={styles.tela}>
+      <Text style={styles.titulo}>Lembrar Plus</Text>
+      
+      <View style={styles.inputContainer}>
+        <TextInput 
+          placeholder="Título da tarefa" 
+          value={nomeTarefa} 
+          onChangeText={setNomeTarefa} 
+          style={styles.input} 
+        />
+        <TextInput 
+          placeholder="Descrição (opcional)" 
+          value={descricao} 
+          onChangeText={setDescricao} 
+          style={styles.input} 
+        />
+        
+        {/* Muda o texto e a cor do botão dependendo do modo */}
+        <Button 
+          title={idEdicao ? "Atualizar Tarefa" : "Adicionar Tarefa"} 
+          onPress={salvarTarefa} 
+          color={idEdicao ? "#3498db" : "#2ecc71"} 
+        />
+        
+        {idEdicao && (
+          <TouchableOpacity onPress={cancelarEdicao} style={styles.btnCancelar}>
+            <Text style={{color: 'red', textAlign: 'center'}}>Cancelar Edição</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <FlatList
+        data={lista}
+        keyExtractor={item => item.id}
+        renderItem={({ item }) => (
+          <View style={[styles.item, idEdicao === item.id && styles.itemEditando]}>
+            <TouchableOpacity onPress={() => prepararEdicao(item)} style={{ flex: 1 }}>
+              <Text style={[
+                styles.textoTarefa, 
+                { textDecorationLine: item.feita ? 'line-through' : 'none', color: item.feita ? '#bdc3c7' : '#2c3e50' }
+              ]}>
+                {item.nome}
+              </Text>
+              {item.descricao ? <Text style={styles.textoDescricao}>{item.descricao}</Text> : null}
+            </TouchableOpacity>
+
+            <View style={styles.botoesAcao}>
+              <TouchableOpacity onPress={() => alternarConcluido(item.id)}>
+                <Text style={styles.icone}>✅</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => remover(item.id)}>
+                <Text style={styles.icone}>🗑️</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tela: { flex: 1, padding: 40, backgroundColor: '#56B6C6' },
+
+  titulo: { fontSize: 28, fontWeight: 'bold', marginBottom: 20, textAlign: 'center', color: '#34495e', backgroundColor: '#F59E0B',
+borderRadius: 20 },
+
+  inputContainer: { marginBottom: 20, padding: 10, backgroundColor: '#E8EDF2', borderRadius: 10 },
+
+  input: { borderBottomWidth: 1, borderBottomColor: '#ccc', marginBottom: 10, padding: 5, backgroundColor: '#fff' },
+
+  item: { 
+    backgroundColor: '#0A7C6E', 
+    padding: 15, 
+    borderRadius: 8,
+    marginBottom: 10,
+    flexDirection: 'row', 
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    elevation: 2 
+  },
+
+  itemEditando: { borderColor: '#3498db', borderWidth: 2 },
+
+  textoTarefa: { fontSize: 18, fontWeight: 'bold' },
+
+  textoDescricao: { fontSize: 14, color: '#7f8c8d', marginTop: 4 },
+
+  botoesAcao: { flexDirection: 'row' },
+
+  icone: { fontSize: 20, marginLeft: 15 },
+
+  btnCancelar: { marginTop: 10 }
+});
